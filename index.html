@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wizard film quiz night</title>
-<meta name="claude:search" content="A bilingual quiz about the plot and characters of the Harry Potter films, with every question shown in English and Ukrainian at once. Each question has a 20 second countdown that shows the answer when it runs out. A host reveals answers and uses plus and minus buttons to keep score for four players, whose cartoon faces smile or look sad as points change and who move up and down a ranked leaderboard. Dark candlelit look with a scoreboard under the question card. Trivia night, pub quiz, family quiz game.">
+<meta name="claude:search" content="A bilingual quiz about the plot and characters of the Harry Potter films, with every question shown in English and Ukrainian at once. Up to eight players enter their names, pick a cartoon avatar and choose 20, 30, 40 or 50 questions. A host keeps score with plus and minus buttons on a ranked leaderboard, each question has a 20 second countdown, and a winner screen with stars and fireworks ends the game. Dark candlelit look. Trivia night, pub quiz, family quiz game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -59,6 +59,73 @@ button:focus-visible{outline:3px solid var(--candle);outline-offset:2px}
 .nav .primary small{color:#4a3a14}
 .nav button:disabled{opacity:.4;cursor:default}
 </style>
+<style>
+#game{display:flex;flex-direction:column;gap:16px}
+#game[hidden],#setup[hidden],#lib[hidden]{display:none}
+#setup h2{font-family:var(--display);font-size:1.5rem;margin:0;line-height:1.15}
+#setup h2 small,#lib h3 small{display:block;font-family:var(--body);font-weight:400;font-size:.95rem;color:var(--muted)}
+.cnt{display:flex;align-items:center;gap:12px}
+.cnt button{width:52px;height:48px;background:var(--stone-hi);font-size:1.5rem;font-weight:700}
+.cnt button:disabled{opacity:.35}
+.cnt b{font-size:2rem;min-width:1.2ch;text-align:center;font-variant-numeric:tabular-nums}
+.cnt span{color:var(--muted)}
+#plist{display:flex;flex-direction:column;gap:10px}
+.prow{display:flex;align-items:center;gap:12px}
+.pick,.opt{padding:0;background:none;border-radius:50%;border:3px solid transparent;flex:none;line-height:0}
+.pick .av{width:56px;height:56px}
+.pick.on,.opt.on{border-color:var(--candle)}
+.prow input{flex:1;min-width:0;height:48px;padding:0 12px;font:inherit;color:var(--parchment);background:var(--night);border:1px solid var(--stone-hi);border-radius:10px}
+.prow input:focus-visible{outline:3px solid var(--candle);outline-offset:1px}
+.prow input::placeholder{color:var(--muted)}
+.hint{margin:0;color:var(--muted);font-size:.95rem}
+#lib{background:var(--night);border-radius:12px;padding:12px;flex-direction:column;gap:10px;display:flex}
+#lib h3{margin:0;font-size:1.05rem}
+#libg{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;justify-items:center}
+.opt .av{width:62px;height:62px}
+.qn{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.qn span{color:var(--muted);flex-basis:100%}
+.qn button{flex:1 1 60px;height:48px;background:var(--stone-hi);font-weight:700;font-size:1.15rem;border:2px solid transparent}
+.qn button.on{border-color:var(--candle);color:var(--candle)}
+#go{min-height:54px;background:var(--candle);color:var(--night);font-weight:700;font-size:1.1rem;line-height:1.15}
+#go small{display:block;font-weight:400;font-size:.8rem;color:#4a3a14}
+</style>
+<section class="card" id="setup" hidden>
+  <h2>Who is playing?<small>Хто грає?</small></h2>
+  <div class="cnt"><button id="less" type="button" aria-label="One player fewer">−</button><b id="pn">4</b><button id="more" type="button" aria-label="One player more">+</button><span>players · гравців</span></div>
+  <p class="hint">Tap a face to change it, then type the name. · Торкніться обличчя, щоб змінити його.</p>
+  <div id="plist"></div>
+  <div id="lib" hidden><h3><span id="libt">Choose a face</span><small>Оберіть аватар</small></h3><div id="libg"></div></div>
+  <div class="qn" id="qn"><span>How many questions? · Скільки питань?</span><button type="button" data-q="20">20</button><button type="button" data-q="30">30</button><button type="button" data-q="40">40</button><button type="button" data-q="50">50</button></div>
+  <button id="go" type="button">Start<small>Почати</small></button>
+</section>
+<style>
+#finale{position:fixed;inset:0;z-index:10;background:#0b0e1c;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#finale[hidden]{display:none}
+#sky{position:absolute;inset:0;width:100%;height:100%}
+.fin{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:560px}
+.fin .eyebrow{font-size:1rem;letter-spacing:.12em;text-transform:uppercase;color:var(--candle);margin:0}
+.fin h2{font-family:var(--display);font-size:clamp(2.4rem,11vw,4.2rem);line-height:1.05;margin:0;color:var(--parchment);text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 2px 18px #000}
+.fin .stars{font-size:1.8rem;letter-spacing:.3em;color:var(--candle);margin:0}
+.fin .pts{font-size:1.25rem;margin:0;text-shadow:0 1px 8px #000}
+#wface{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#wface .av{width:128px;height:128px;border:4px solid var(--candle)}
+#finlist{list-style:none;margin:6px 0 0;padding:10px 16px;background:rgba(20,24,43,.82);border-radius:12px;min-width:220px;text-align:left;font-variant-numeric:tabular-nums}
+#finlist li{display:flex;justify-content:space-between;gap:24px;padding:3px 0}
+.fin .nav{width:100%}
+</style>
+<section id="finale" hidden aria-live="polite">
+  <canvas id="sky"></canvas>
+  <div class="fin">
+    <p class="eyebrow" id="wlabel">Winner · Переможець</p>
+    <div id="wface"></div>
+    <h2 id="wname"></h2>
+    <p class="stars" aria-hidden="true">★★★</p>
+    <p class="pts" id="wpts"></p>
+    <ol id="finlist"></ol>
+    <div class="nav"><button id="finback" type="button">Back to the quiz<small>Назад до гри</small></button><button id="finnew" type="button" class="primary">New game<small>Нова гра</small></button></div>
+  </div>
+</section>
+<div id="game">
 <section class="card" aria-live="polite">
   <div class="cardtop"><div class="film" id="film">Practice, scores reset after · Тренування</div><button id="timer" type="button" class="idle">Start 20s</button></div>
   <p class="q" id="qen" lang="en">What is the name of the school of magic that Harry attends?</p>
@@ -108,6 +175,7 @@ button:focus-visible{outline:3px solid var(--candle);outline-offset:2px}
 <div class="tools">
   <button id="shuffle" type="button">Shuffle questions · Перемішати</button>
   <button id="reset" type="button">New game · Нова гра</button>
+</div>
 </div>
 
 </main>
@@ -171,12 +239,12 @@ const P=[
 ["What shape is the scar on Harry's forehead?","Якої форми шрам на чолі Гаррі?","A lightning bolt","Блискавка"],
 ["What do wizards call people who have no magic?","Як чарівники називають людей без магічних здібностей?","Muggles","Маґли"]
 ];
-const NAMES=["Lizzie","Nataliya","Sasha","Peter"], KEY="hpquiz1";
+const KEY="hpquiz1", ROSTER="hpquiz_roster", MAXP=8;
 const $=id=>document.getElementById(id);
-const fresh=()=>({order:Q.map((_,i)=>i),p:0,i:0,shown:false,won:null,scores:[0,0,0,0]});
+const fresh=()=>({order:Q.map((_,i)=>i),p:0,i:0,shown:false,won:null,players:null,scores:[],draft:null,done:false});
 let S=fresh();
 
-// Cartoon player icons, drawn as SVG. Each has neutral, happy and sad faces.
+// Avatar library. Each cartoon face has neutral, happy and sad expressions.
 const FACES=[
  {bg:"#5b4a7a",skin:"#f6d3c0",rx:27,ry:29,hair:"#3b2a22",eye:"#4a3020",lip:"#d9788a",shirt:"#f3ecdd",cheek:1,
   back:'<ellipse cx="50" cy="42" rx="32" ry="31" fill="#3b2a22"/><path d="M68 26 Q94 40 90 100 L62 100 Q76 70 68 26Z" fill="#3b2a22"/>',
@@ -196,7 +264,36 @@ const FACES=[
   back:'',
   front:'<path d="M27.5 47 Q23 31 33 22 Q30 34 31 46Z M72.5 47 Q77 31 67 22 Q70 34 69 46Z" fill="#9a9a9a"/><path d="M35 20 Q50 12 65 20" fill="none" stroke="#b9b9b9" stroke-width="2.2" stroke-dasharray="1 2.2" stroke-linecap="round"/>',
   glasses:'<g fill="rgba(255,255,255,.1)" stroke="#3a2f3a" stroke-width="1.6"><rect x="30" y="42" width="17" height="10" rx="1.5"/><rect x="53" y="42" width="17" height="10" rx="1.5"/><path d="M47 45 H53" fill="none"/></g>',
-  extra:'<path d="M31 80 Q50 94 69 80 L72 89 Q50 103 28 89Z" fill="#8d8d8d"/><path d="M50 92 V100" stroke="#111" stroke-width="1.5"/>'}
+  extra:'<path d="M31 80 Q50 94 69 80 L72 89 Q50 103 28 89Z" fill="#8d8d8d"/><path d="M50 92 V100" stroke="#111" stroke-width="1.5"/>'},
+ {bg:"#2e6b4f",skin:"#f4cfb4",rx:25,ry:29,hair:"#c8502a",eye:"#3f6b3a",lip:"#c96a5a",shirt:"#3f9a6a",cheek:1,
+  back:'<g fill="#c8502a"><circle cx="25" cy="38" r="12"/><circle cx="75" cy="38" r="12"/><circle cx="23" cy="55" r="10"/><circle cx="77" cy="55" r="10"/></g>',
+  front:'<g fill="#c8502a"><circle cx="34" cy="23" r="10"/><circle cx="50" cy="18" r="11"/><circle cx="66" cy="23" r="10"/><circle cx="27" cy="33" r="8"/><circle cx="73" cy="33" r="8"/></g>'},
+ {bg:"#8a3f6b",skin:"#eec7a2",rx:25,ry:29,hair:"#1d1a22",eye:"#2a2030",lip:"#b85a6a",shirt:"#6a4fb0",
+  back:'<path d="M19 72 Q12 13 50 13 Q88 13 81 72Z" fill="#1d1a22"/>',
+  front:'<path d="M24 43 Q23 16 50 16 Q77 16 76 43 Q50 29 24 43Z" fill="#1d1a22"/>',
+  glasses:'<g fill="rgba(255,255,255,.12)" stroke="#e8b24a" stroke-width="1.6"><circle cx="39" cy="47" r="7.5"/><circle cx="61" cy="47" r="7.5"/><path d="M46.5 47 H53.5" fill="none"/></g>'},
+ {bg:"#35627a",skin:"#c68c5f",rx:25,ry:30,hair:"#2b2220",eye:"#2b2220",lip:"#8f4a40",shirt:"#d9d2c2",
+  back:'',front:'',
+  beard:'<path d="M35 58.5 Q43 53 50 57.5 Q57 53 65 58.5 Q57 63 50 60 Q43 63 35 58.5Z" fill="#2b2220"/>',
+  extra:'<path d="M40 81 L50 90 L60 81" fill="none" stroke="#b0a892" stroke-width="2.5"/>'},
+ {bg:"#b5722a",skin:"#8d5a3b",rx:25,ry:29,hair:"#231a16",eye:"#1a1210",lip:"#6e352f",shirt:"#e8c23a",cheek:0,
+  back:'<circle cx="50" cy="36" r="35" fill="#231a16"/>',
+  front:'<path d="M25 43 Q26 20 50 20 Q74 20 75 43 Q64 28 50 28 Q36 28 25 43Z" fill="#231a16"/>'},
+ {bg:"#4a6fa5",skin:"#f6d5bd",rx:25,ry:28,hair:"#e3bd52",eye:"#3a6a9a",lip:"#d9788a",shirt:"#e77fa3",cheek:1,
+  back:'<g fill="#e3bd52"><ellipse cx="16" cy="56" rx="9" ry="15"/><ellipse cx="84" cy="56" rx="9" ry="15"/></g><g fill="#e0457b"><circle cx="21" cy="42" r="3.5"/><circle cx="79" cy="42" r="3.5"/></g>',
+  front:'<path d="M24 44 Q23 16 50 16 Q77 16 76 44 Q70 32 60 31 Q50 36 40 31 Q30 32 24 44Z" fill="#e3bd52"/>'},
+ {bg:"#6b4a4a",skin:"#efc9ad",rx:25,ry:29,hair:"#cfcfd6",eye:"#4a4a5a",lip:"#b8606a",shirt:"#2f8f8a",cheek:1,
+  back:'<circle cx="50" cy="12" r="11" fill="#cfcfd6"/>',
+  front:'<path d="M24 44 Q22 17 50 17 Q78 17 76 44 Q68 27 50 26 Q32 27 24 44Z" fill="#cfcfd6"/>',
+  glasses:'<g fill="rgba(255,255,255,.12)" stroke="#7a3f4f" stroke-width="1.6"><circle cx="39" cy="47" r="7"/><circle cx="61" cy="47" r="7"/><path d="M46 47 H54" fill="none"/></g>',
+  extra:'<path d="M50 80 V100" stroke="#1f6b67" stroke-width="2"/>'},
+ {bg:"#3f7a3a",skin:"#e8b48e",rx:25,ry:29,hair:"#6b4424",eye:"#4a3020",lip:"#b5655a",shirt:"#e8862e",cheek:1,
+  back:'',
+  front:'<path d="M25 46 Q24 40 27 36 L30 44Z M75 46 Q76 40 73 36 L70 44Z" fill="#6b4424"/><path d="M24 38 Q24 11 50 11 Q76 11 76 38Z" fill="#d6453d"/><path d="M22 37 H86 Q91 42 82 43 H22Z" fill="#a82f29"/><circle cx="50" cy="12" r="2.5" fill="#a82f29"/>'},
+ {bg:"#2a2550",skin:"#f0cbb0",rx:24,ry:29,hair:"#e6e6ea",eye:"#3a4a7a",lip:"#b5655a",shirt:"#4b3690",
+  back:'<path d="M24 46 Q14 70 26 92 L40 80Z M76 46 Q86 70 74 92 L60 80Z" fill="#e6e6ea"/>',
+  beard:'<path d="M27 54 Q27 90 50 97 Q73 90 73 54 Q68 60 62 57.5 Q50 53 38 57.5 Q32 60 27 54Z" fill="#eeeef2"/>',
+  front:'<path d="M27 33 Q46 -10 62 3 Q55 10 73 33 Q50 24 27 33Z" fill="#4b3690"/><path d="M14 37 Q50 20 86 37 L84 42 Q50 28 16 42Z" fill="#3b2a6b"/><g fill="#e8b24a"><circle cx="46" cy="18" r="2"/><circle cx="58" cy="25" r="1.4"/><circle cx="40" cy="27" r="1.2"/></g>'}
 ];
 function face(c){
   const d=k=>c[k]||"";
@@ -220,11 +317,25 @@ ${d("glasses")}
 <path class="tear" d="M38 52 q-2.6 4.2 0 5.8 q2.6 -1.6 0 -5.8Z" fill="#8fd0f5"/>
 </g></svg>`;
 }
-$("board").innerHTML=NAMES.map((n,i)=>`<div class="row">${face(FACES[i])}<div class="side"><span class="name">${n}</span><div class="btns"><button class="minus" type="button" aria-label="${n} minus one">−1</button><button class="plus" type="button" aria-label="${n} plus one">+1</button></div></div><span class="score">0</span></div>`).join("");
+const esc=t=>String(t).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
 
-// Rows stay in this player order in ROWS; only their position on screen changes with the ranking
-const ROWS=[...document.querySelectorAll("#board .row")];
-let rankT=null;
+// ----- scoreboard -----
+// ROWS keeps the players in the order they were entered; only their position on screen changes with the ranking
+let ROWS=[],rankT=null;const timers=[];
+function react(r,n,mood){
+  clearTimeout(timers[n]);r.classList.remove("yay","aww");void r.offsetWidth;
+  r.classList.add(mood);timers[n]=setTimeout(()=>r.classList.remove(mood),2300);
+}
+function buildBoard(){
+  const b=$("board");
+  b.innerHTML=(S.players||[]).map(pl=>{const n=esc(pl.name);return `<div class="row">${face(FACES[pl.av]||FACES[0])}<div class="side"><span class="name">${n}</span><div class="btns"><button class="minus" type="button" aria-label="${n} minus one">−1</button><button class="plus" type="button" aria-label="${n} plus one">+1</button></div></div><span class="score">0</span></div>`}).join("");
+  ROWS=[...b.children];
+  // one +1 per question: once a player has the point, every +1 is locked until the next question (or the point is taken back with -1)
+  ROWS.forEach((r,n)=>{
+    r.querySelector(".plus").onclick=()=>{if(S.won!=null)return;S.scores[n]++;S.won=n;draw();react(r,n,"yay");rankSoon()};
+    r.querySelector(".minus").onclick=()=>{S.scores[n]--;if(S.won===n)S.won=null;draw();react(r,n,"aww");rankSoon()};
+  });
+}
 function rank(animate){
   clearTimeout(rankT);
   const board=$("board"),ord=ROWS.map((r,n)=>n).sort((a,b)=>S.scores[b]-S.scores[a]||a-b);
@@ -240,21 +351,77 @@ function rank(animate){
 }
 // wait until the face has finished reacting, so rows do not jump under a second tap
 function rankSoon(){clearTimeout(rankT);rankT=setTimeout(rank,1900)}
-function valid(d){return d&&Array.isArray(d.order)&&d.order.length===Q.length&&Array.isArray(d.scores)&&d.scores.length===4}
+
+// ----- player setup -----
+function draft(){
+  if(!S.draft){
+    let last=null;try{last=JSON.parse(localStorage.getItem(ROSTER))}catch(e){}
+    if(!Array.isArray(last))last=[];
+    const list=[];
+    for(let i=0;i<MAXP;i++){const l=last[i]||{};list.push({name:typeof l.name==="string"?l.name:"",av:FACES[l.av]?l.av:i%FACES.length})}
+    let q=50;try{q=+localStorage.getItem(ROSTER+"_q")||50}catch(e){}
+    S.draft={n:last.length?Math.min(MAXP,last.length):4,list,pick:null,q:[20,30,40,50].includes(q)?q:50};
+  }
+  return S.draft;
+}
+function renderSetup(){
+  const d=draft();
+  $("pn").textContent=d.n;$("less").disabled=d.n<=1;$("more").disabled=d.n>=MAXP;
+  $("plist").innerHTML=d.list.slice(0,d.n).map((pl,i)=>`<div class="prow"><button type="button" class="pick${d.pick===i?" on":""}" data-i="${i}" aria-label="Choose a face for player ${i+1}">${face(FACES[pl.av])}</button><input id="pname${i}" type="text" maxlength="14" autocomplete="off" aria-label="Name of player ${i+1}" placeholder="Player ${i+1} · Гравець ${i+1}" value="${esc(pl.name)}"></div>`).join("");
+  [...$("qn").querySelectorAll("button")].forEach(b=>b.classList.toggle("on",+b.dataset.q===d.q));
+  $("lib").hidden=d.pick==null;
+  if(d.pick!=null){
+    $("libt").textContent="Choose a face for "+(d.list[d.pick].name.trim()||"player "+(d.pick+1));
+    $("libg").innerHTML=FACES.map((c,k)=>`<button type="button" class="opt${d.list[d.pick].av===k?" on":""}" data-k="${k}" aria-label="Face ${k+1}">${face(c)}</button>`).join("");
+  }
+}
+$("setup").addEventListener("input",e=>{
+  const m=/^pname(\d+)$/.exec(e.target.id||"");
+  if(m){draft().list[+m[1]].name=e.target.value;save()}
+});
+$("setup").addEventListener("click",e=>{
+  const d=draft(),pick=e.target.closest(".pick"),opt=e.target.closest(".opt");
+  const qb=e.target.closest("#qn button");
+  if(qb)d.q=+qb.dataset.q;
+  else if(pick){const i=+pick.dataset.i;d.pick=d.pick===i?null:i}
+  else if(opt){d.list[d.pick].av=+opt.dataset.k;d.pick=null}
+  else return;
+  renderSetup();save();
+});
+$("less").onclick=()=>{const d=draft();if(d.n>1){d.n--;if(d.pick!=null&&d.pick>=d.n)d.pick=null;renderSetup();save()}};
+$("more").onclick=()=>{const d=draft();if(d.n<MAXP){d.n++;renderSetup();save()}};
+$("go").onclick=()=>{
+  const d=draft();
+  S.players=d.list.slice(0,d.n).map((pl,i)=>({name:pl.name.trim()||"Player "+(i+1),av:pl.av}));
+  try{localStorage.setItem(ROSTER,JSON.stringify(S.players));localStorage.setItem(ROSTER+"_q",d.q)}catch(e){}
+  // a shorter quiz takes questions spread evenly across all eight films, still in film order
+  S.order=Array.from({length:d.q},(_,k)=>Math.floor(k*Q.length/d.q));
+  S.scores=S.players.map(()=>0);S.p=0;S.i=0;S.shown=false;S.won=null;S.draft=null;S.done=false;
+  buildBoard();draw();idleT();
+  try{window.scrollTo(0,0)}catch(e){}
+};
+
+// ----- quiz -----
+function valid(d){return d&&Array.isArray(d.order)&&d.order.length>0&&d.order.length<=Q.length&&d.order.every(k=>Q[k])&&Array.isArray(d.scores)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function draw(){
+  const setup=!S.players;
+  $("setup").hidden=!setup;$("game").hidden=setup;
+  $("finale").hidden=setup||!S.done;
+  if(setup){$("count").textContent="Players · Гравці";renderSetup();save();return}
+  const N=S.order.length;
   const prac=S.p<P.length, q=prac?[0,...P[S.p]]:Q[S.order[S.i]];
-  $("count").textContent=prac?"Practice "+(S.p+1)+" of "+P.length:"Question "+(S.i+1)+" of "+Q.length;
+  $("count").textContent=prac?"Practice "+(S.p+1)+" of "+P.length:"Question "+(S.i+1)+" of "+N;
   $("film").textContent=prac?"Practice, scores reset after · Тренування":"Film "+q[0]+" · Фільм "+q[0];
   $("qen").textContent=q[1]; $("quk").textContent=q[2];
   $("aen").textContent=q[3]; $("auk").textContent=q[4];
-  const last=prac&&S.p===P.length-1;
-  $("next").firstChild.textContent=last?"Start the quiz":"Next question";
-  $("next").querySelector("small").textContent=last?"Почати гру":"Наступне питання";
+  const last=prac&&S.p===P.length-1, end=!prac&&S.i===N-1;
+  $("next").firstChild.textContent=last?"Start the quiz":end?"Finish":"Next question";
+  $("next").querySelector("small").textContent=last?"Почати гру":end?"Завершити":"Наступне питання";
   $("answer").hidden=!S.shown;
   $("reveal").firstChild.textContent=S.shown?"Hide answer":"Show answer";
   $("reveal").querySelector("small").textContent=S.shown?"Сховати відповідь":"Показати відповідь";
-  $("prev").disabled=prac?S.p===0:S.i===0; $("next").disabled=!prac&&S.i===Q.length-1;
+  $("prev").disabled=prac?S.p===0:S.i===0; $("next").disabled=false;
   const max=Math.max(...S.scores);
   ROWS.forEach((r,n)=>{
     r.querySelector(".score").textContent=S.scores[n];
@@ -264,15 +431,6 @@ function draw(){
   });
   save();
 }
-const timers=[];
-function react(r,n,mood){
-  clearTimeout(timers[n]);r.classList.remove("yay","aww");void r.offsetWidth;
-  r.classList.add(mood);timers[n]=setTimeout(()=>r.classList.remove(mood),2300);
-}
-ROWS.forEach((r,n)=>{
-  r.querySelector(".plus").onclick=()=>{if(S.won!=null)return;S.scores[n]++;S.won=n;draw();react(r,n,"yay");rankSoon()};
-  r.querySelector(".minus").onclick=()=>{S.scores[n]--;if(S.won===n)S.won=null;draw();react(r,n,"aww");rankSoon()};
-});
 // 20-second countdown: starts with each new question, shows the answer itself at zero
 const LIMIT=20;let tick=null,left=LIMIT,timedOut=false;
 function showT(){
@@ -291,9 +449,50 @@ function idleT(){stopT();left=LIMIT;timedOut=false;showT()}
 $("timer").onclick=()=>{if(S.shown)return;if(tick!==null){stopT();showT()}else if(left>0&&left<LIMIT)runT();else startT()};
 $("reveal").onclick=()=>{S.shown=!S.shown;stopT();draw();showT()};
 $("next").onclick=()=>{
-  if(S.p<P.length){S.p++;S.shown=false;S.won=null;if(S.p===P.length){S.i=0;S.scores=[0,0,0,0]}draw();rank();startT()}
-  else if(S.i<Q.length-1){S.i++;S.shown=false;S.won=null;draw();startT()}
+  if(S.p<P.length){S.p++;S.shown=false;S.won=null;if(S.p===P.length){S.i=0;S.scores=S.players.map(()=>0)}draw();rank();startT()}
+  else if(S.i<S.order.length-1){S.i++;S.shown=false;S.won=null;draw();startT()}
+  else{stopT();S.done=true;draw();rank(false);finale()}
 };
+
+// ----- winner screen -----
+let fx=null;
+function finale(){
+  const max=Math.max(...S.scores),win=S.players.map((pl,n)=>n).filter(n=>S.scores[n]===max);
+  $("wlabel").textContent=win.length>1?"Joint winners · Нічия":"Winner · Переможець";
+  $("wname").textContent=win.map(n=>S.players[n].name).join(" & ");
+  $("wface").innerHTML=win.map(n=>`<span class="yay">${face(FACES[S.players[n].av]||FACES[0])}</span>`).join("");
+  $("wpts").textContent=max+(max===1?" point · бал":" points · балів");
+  $("finlist").innerHTML=S.players.map((pl,n)=>n).sort((a,b)=>S.scores[b]-S.scores[a]||a-b).map(n=>`<li><span>${esc(S.players[n].name)}</span><b>${S.scores[n]}</b></li>`).join("");
+  fireworks();
+}
+function stopFx(){if(fx){cancelAnimationFrame(fx);fx=null}}
+function fireworks(){
+  stopFx();
+  const c=$("sky"),g=c.getContext&&c.getContext("2d");if(!g)return;
+  const still=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const W=c.width=c.clientWidth||innerWidth,H=c.height=c.clientHeight||innerHeight;
+  const cols=["#e8b24a","#f1e6cf","#6fbf8a","#d9735f","#8fd0f5","#c79bf2"];
+  const stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.4,p:Math.random()*6.3}));
+  let parts=[],t=0,next=0;
+  function burst(){
+    const x=W*(.15+Math.random()*.7),y=H*(.12+Math.random()*.4),col=cols[Math.floor(Math.random()*cols.length)],n=46;
+    for(let k=0;k<n;k++){const a=k/n*6.283,v=1.6+Math.random()*2.6;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,col})}
+  }
+  function frame(){
+    t++;g.clearRect(0,0,W,H);
+    for(const s of stars){g.globalAlpha=still?.8:.45+.45*Math.sin(t/22+s.p);g.fillStyle="#f1e6cf";g.beginPath();g.arc(s.x,s.y,s.r,0,6.3);g.fill()}
+    if(!still){
+      if(t>=next){burst();next=t+26+Math.random()*30}
+      parts=parts.filter(q=>q.life>0);
+      for(const q of parts){q.x+=q.vx;q.y+=q.vy;q.vy+=.035;q.vx*=.985;q.vy*=.985;q.life-=.012;g.globalAlpha=Math.max(q.life,0);g.fillStyle=q.col;g.beginPath();g.arc(q.x,q.y,2.2,0,6.3);g.fill()}
+    }
+    g.globalAlpha=1;
+    if(!still&&!$("finale").hidden)fx=requestAnimationFrame(frame);else fx=null;
+  }
+  frame();
+}
+$("finback").onclick=()=>{S.done=false;stopFx();draw()};
+$("finnew").onclick=()=>{stopFx();S=fresh();buildBoard();draw();idleT()};
 $("prev").onclick=()=>{
   if(S.p<P.length){if(S.p>0){S.p--;S.shown=false;S.won=null;draw();startT()}}
   else if(S.i>0){S.i--;S.shown=false;S.won=null;draw();startT()}
@@ -306,13 +505,17 @@ function twoTap(btn,label,sure,act){
   };
 }
 function shuffled(){const a=Q.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-twoTap($("shuffle"),"Shuffle questions · Перемішати","Tap again to shuffle · Ще раз",()=>{S.order=shuffled();S.i=0;S.shown=false;S.won=null});
-twoTap($("reset"),"New game · Нова гра","Tap again to clear scores · Ще раз",()=>{S=fresh()});
+twoTap($("shuffle"),"Shuffle questions · Перемішати","Tap again to shuffle · Ще раз",()=>{S.order=shuffled().slice(0,S.order.length);S.i=0;S.shown=false;S.won=null});
+// New game goes back to the player setup, filled in with the last players
+twoTap($("reset"),"New game · Нова гра","Tap again for a new game · Ще раз",()=>{S=fresh();buildBoard()});
 
 function start(d){
   if(valid(d))S=d;else{try{const l=JSON.parse(localStorage.getItem(KEY));if(valid(l))S=l}catch(e){}}
   if(!(S.p>=0))S.p=0;
-  draw();rank(false);showT();
+  // games saved before player setup existed have no player list: send them to setup
+  if(!Array.isArray(S.players)||!S.players.length||S.players.length!==S.scores.length){S.players=null;S.scores=[]}
+  buildBoard();draw();rank(false);showT();
+  if(S.players&&S.done)finale();
 }
 const hot=window.claude&&window.claude.hot;
 if(hot){hot.snapshot(()=>S);hot.ready?hot.ready(start):start(hot.data||{})}else start({});
