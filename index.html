@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wizard film quiz night</title>
-<meta name="claude:search" content="A bilingual quiz about the plot and characters of the Harry Potter films, with every question shown in English and Ukrainian at once. Each question has a 15 second countdown that shows the answer when it runs out. A host reveals answers and uses plus and minus buttons to keep score for four players, whose cartoon faces smile or look sad as points change and who move up and down a ranked leaderboard. Dark candlelit look with a scoreboard under the question card. Trivia night, pub quiz, family quiz game.">
+<meta name="claude:search" content="A bilingual quiz about the plot and characters of the Harry Potter films, with every question shown in English and Ukrainian at once. Each question has a 20 second countdown that shows the answer when it runs out. A host reveals answers and uses plus and minus buttons to keep score for four players, whose cartoon faces smile or look sad as points change and who move up and down a ranked leaderboard. Dark candlelit look with a scoreboard under the question card. Trivia night, pub quiz, family quiz game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -60,7 +60,7 @@ button:focus-visible{outline:3px solid var(--candle);outline-offset:2px}
 .nav button:disabled{opacity:.4;cursor:default}
 </style>
 <section class="card" aria-live="polite">
-  <div class="cardtop"><div class="film" id="film">Practice, scores reset after · Тренування</div><button id="timer" type="button" class="idle">Start 15s</button></div>
+  <div class="cardtop"><div class="film" id="film">Practice, scores reset after · Тренування</div><button id="timer" type="button" class="idle">Start 20s</button></div>
   <p class="q" id="qen" lang="en">What is the name of the school of magic that Harry attends?</p>
   <p class="q uk" id="quk" lang="uk">Як називається школа магії, у якій навчається Гаррі?</p>
   <div class="answer" id="answer" hidden><span id="aen" lang="en"></span><span id="auk" lang="uk"></span></div>
@@ -269,8 +269,8 @@ ROWS.forEach((r,n)=>{
   r.querySelector(".plus").onclick=()=>{S.scores[n]++;draw();react(r,n,"yay");rankSoon()};
   r.querySelector(".minus").onclick=()=>{S.scores[n]--;draw();react(r,n,"aww");rankSoon()};
 });
-// 15-second countdown: starts with each new question, shows the answer itself at zero
-const LIMIT=15;let tick=null,left=LIMIT,timedOut=false;
+// 20-second countdown: starts with each new question, shows the answer itself at zero
+const LIMIT=20;let tick=null,left=LIMIT,timedOut=false;
 function showT(){
   const b=$("timer"),run=tick!==null;
   b.textContent=timedOut?"Time's up · Час вийшов":run?left:left<LIMIT&&!S.shown?"Paused "+left:S.shown?"Answered":"Start "+LIMIT+"s";
