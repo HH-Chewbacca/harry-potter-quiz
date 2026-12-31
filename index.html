@@ -35,7 +35,7 @@ button:focus-visible{outline:3px solid var(--candle);outline-offset:2px}
 </style>
 <header class="top">
   <h1>Wizard film quiz</h1>
-  <span class="count" id="count">Question 1 of 50</span>
+  <span class="count" id="count">Practice 1 of 3</span>
 </header>
 
 <style>
@@ -55,9 +55,9 @@ button:focus-visible{outline:3px solid var(--candle);outline-offset:2px}
 .nav button:disabled{opacity:.4;cursor:default}
 </style>
 <section class="card" aria-live="polite">
-  <div class="film" id="film">Film 1 · Фільм 1</div>
-  <p class="q" id="qen" lang="en">Which platform does the Hogwarts Express leave from?</p>
-  <p class="q uk" id="quk" lang="uk">З якої платформи вирушає Гоґвортський експрес?</p>
+  <div class="film" id="film">Practice, scores reset after · Тренування</div>
+  <p class="q" id="qen" lang="en">What is the name of the school of magic that Harry attends?</p>
+  <p class="q uk" id="quk" lang="uk">Як називається школа магії, у якій навчається Гаррі?</p>
   <div class="answer" id="answer" hidden><span id="aen" lang="en"></span><span id="auk" lang="uk"></span></div>
   <div class="nav">
     <button id="prev" type="button">Back<small>Назад</small></button>
@@ -158,9 +158,16 @@ const Q=[
 [8,"Who defeats Bellatrix Lestrange in the Battle of Hogwarts?","Хто перемагає Белатрису Лестранж у битві за Гоґвортс?","Molly Weasley","Молі Візлі"],
 [8,"What shape is Snape's Patronus, and whose did it match?","Якої форми патронус Снейпа і чий патронус він повторює?","A doe, the same as Lily Potter's","Лань, як у Лілі Поттер"]
 ];
+// Practice questions shown before the real quiz, so the host can try the buttons without seeing real questions
+const P=[
+["What is the name of the school of magic that Harry attends?","Як називається школа магії, у якій навчається Гаррі?","Hogwarts","Гоґвортс"],
+["What shape is the scar on Harry's forehead?","Якої форми шрам на чолі Гаррі?","A lightning bolt","Блискавка"],
+["What do wizards call people who have no magic?","Як чарівники називають людей без магічних здібностей?","Muggles","Маґли"]
+];
 const NAMES=["Lizzie","Nataliya","Sasha","Peter"], KEY="hpquiz1";
 const $=id=>document.getElementById(id);
-let S={order:Q.map((_,i)=>i),i:0,shown:false,scores:[0,0,0,0]};
+const fresh=()=>({order:Q.map((_,i)=>i),p:0,i:0,shown:false,scores:[0,0,0,0]});
+let S=fresh();
 
 // Cartoon player icons, drawn as SVG. Each has neutral, happy and sad faces.
 const FACES=[
@@ -211,15 +218,18 @@ $("board").innerHTML=NAMES.map((n,i)=>`<div class="row">${face(FACES[i])}<div cl
 function valid(d){return d&&Array.isArray(d.order)&&d.order.length===Q.length&&Array.isArray(d.scores)&&d.scores.length===4}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function draw(){
-  const q=Q[S.order[S.i]];
-  $("count").textContent="Question "+(S.i+1)+" of "+Q.length;
-  $("film").textContent="Film "+q[0]+" · Фільм "+q[0];
+  const prac=S.p<P.length, q=prac?[0,...P[S.p]]:Q[S.order[S.i]];
+  $("count").textContent=prac?"Practice "+(S.p+1)+" of "+P.length:"Question "+(S.i+1)+" of "+Q.length;
+  $("film").textContent=prac?"Practice, scores reset after · Тренування":"Film "+q[0]+" · Фільм "+q[0];
   $("qen").textContent=q[1]; $("quk").textContent=q[2];
   $("aen").textContent=q[3]; $("auk").textContent=q[4];
+  const last=prac&&S.p===P.length-1;
+  $("next").firstChild.textContent=last?"Start the quiz":"Next question";
+  $("next").querySelector("small").textContent=last?"Почати гру":"Наступне питання";
   $("answer").hidden=!S.shown;
   $("reveal").firstChild.textContent=S.shown?"Hide answer":"Show answer";
   $("reveal").querySelector("small").textContent=S.shown?"Сховати відповідь":"Показати відповідь";
-  $("prev").disabled=S.i===0; $("next").disabled=S.i===Q.length-1;
+  $("prev").disabled=prac?S.p===0:S.i===0; $("next").disabled=!prac&&S.i===Q.length-1;
   const max=Math.max(...S.scores);
   document.querySelectorAll("#board .row").forEach((r,n)=>{
     r.querySelector(".score").textContent=S.scores[n];
@@ -237,8 +247,14 @@ document.querySelectorAll("#board .row").forEach((r,n)=>{
   r.querySelector(".minus").onclick=()=>{S.scores[n]--;draw();react(r,n,"aww")};
 });
 $("reveal").onclick=()=>{S.shown=!S.shown;draw()};
-$("next").onclick=()=>{if(S.i<Q.length-1){S.i++;S.shown=false;draw()}};
-$("prev").onclick=()=>{if(S.i>0){S.i--;S.shown=false;draw()}};
+$("next").onclick=()=>{
+  if(S.p<P.length){S.p++;S.shown=false;if(S.p===P.length){S.i=0;S.scores=[0,0,0,0]}draw()}
+  else if(S.i<Q.length-1){S.i++;S.shown=false;draw()}
+};
+$("prev").onclick=()=>{
+  if(S.p<P.length){if(S.p>0){S.p--;S.shown=false;draw()}}
+  else if(S.i>0){S.i--;S.shown=false;draw()}
+};
 // Two taps to confirm, since the frame has no confirm() dialog
 function twoTap(btn,label,sure,act){
   let t;btn.onclick=()=>{
@@ -248,10 +264,11 @@ function twoTap(btn,label,sure,act){
 }
 function shuffled(){const a=Q.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 twoTap($("shuffle"),"Shuffle questions · Перемішати","Tap again to shuffle · Ще раз",()=>{S.order=shuffled();S.i=0;S.shown=false});
-twoTap($("reset"),"New game · Нова гра","Tap again to clear scores · Ще раз",()=>{S={order:Q.map((_,i)=>i),i:0,shown:false,scores:[0,0,0,0]}});
+twoTap($("reset"),"New game · Нова гра","Tap again to clear scores · Ще раз",()=>{S=fresh()});
 
 function start(d){
   if(valid(d))S=d;else{try{const l=JSON.parse(localStorage.getItem(KEY));if(valid(l))S=l}catch(e){}}
+  if(!(S.p>=0))S.p=0;
   draw();
 }
 const hot=window.claude&&window.claude.hot;
