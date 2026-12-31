@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wizard film quiz night</title>
-<meta name="claude:search" content="A bilingual quiz about the plot and characters of the Harry Potter films, with every question shown in English and Ukrainian at once. Each question has a 15 second countdown that shows the answer when it runs out. A host reveals answers and uses plus and minus buttons to keep score for four players, whose cartoon faces smile or look sad as points change. Dark candlelit look with a scoreboard under the question card. Trivia night, pub quiz, family quiz game.">
+<meta name="claude:search" content="A bilingual quiz about the plot and characters of the Harry Potter films, with every question shown in English and Ukrainian at once. Each question has a 15 second countdown that shows the answer when it runs out. A host reveals answers and uses plus and minus buttons to keep score for four players, whose cartoon faces smile or look sad as points change and who move up and down a ranked leaderboard. Dark candlelit look with a scoreboard under the question card. Trivia night, pub quiz, family quiz game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -75,6 +75,7 @@ button:focus-visible{outline:3px solid var(--candle);outline-offset:2px}
 .board{display:flex;flex-direction:column;gap:10px}
 .row{display:grid;grid-template-columns:84px 1fr auto;align-items:center;gap:12px;background:var(--stone);border:1px solid var(--stone-hi);border-radius:14px;padding:10px 12px}
 .row.lead{border-color:var(--candle)}
+.row{position:relative}
 .av{width:84px;height:84px;border-radius:50%;display:block;overflow:hidden}
 .side{display:flex;flex-direction:column;gap:8px;min-width:0}
 .name{font-family:var(--display);font-weight:700;font-size:1.35rem;overflow-wrap:anywhere}
@@ -219,6 +220,24 @@ ${d("glasses")}
 }
 $("board").innerHTML=NAMES.map((n,i)=>`<div class="row">${face(FACES[i])}<div class="side"><span class="name">${n}</span><div class="btns"><button class="minus" type="button" aria-label="${n} minus one">−1</button><button class="plus" type="button" aria-label="${n} plus one">+1</button></div></div><span class="score">0</span></div>`).join("");
 
+// Rows stay in this player order in ROWS; only their position on screen changes with the ranking
+const ROWS=[...document.querySelectorAll("#board .row")];
+let rankT=null;
+function rank(animate){
+  clearTimeout(rankT);
+  const board=$("board"),ord=ROWS.map((r,n)=>n).sort((a,b)=>S.scores[b]-S.scores[a]||a-b);
+  const cur=[...board.children];
+  if(ord.every((n,k)=>cur[k]===ROWS[n]))return;
+  const tops=ROWS.map(r=>r.getBoundingClientRect().top);
+  ord.forEach(n=>board.appendChild(ROWS[n]));
+  if(animate===false)return;
+  ROWS.forEach((r,n)=>{
+    const d=tops[n]-r.getBoundingClientRect().top;
+    if(d){r.style.transition="none";r.style.transform="translateY("+d+"px)";void r.offsetWidth;r.style.transition="transform .7s ease";r.style.transform=""}
+  });
+}
+// wait until the face has finished reacting, so rows do not jump under a second tap
+function rankSoon(){clearTimeout(rankT);rankT=setTimeout(rank,1900)}
 function valid(d){return d&&Array.isArray(d.order)&&d.order.length===Q.length&&Array.isArray(d.scores)&&d.scores.length===4}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function draw(){
@@ -235,7 +254,7 @@ function draw(){
   $("reveal").querySelector("small").textContent=S.shown?"Сховати відповідь":"Показати відповідь";
   $("prev").disabled=prac?S.p===0:S.i===0; $("next").disabled=!prac&&S.i===Q.length-1;
   const max=Math.max(...S.scores);
-  document.querySelectorAll("#board .row").forEach((r,n)=>{
+  ROWS.forEach((r,n)=>{
     r.querySelector(".score").textContent=S.scores[n];
     r.classList.toggle("lead",max>0&&S.scores[n]===max);
   });
@@ -246,9 +265,9 @@ function react(r,n,mood){
   clearTimeout(timers[n]);r.classList.remove("yay","aww");void r.offsetWidth;
   r.classList.add(mood);timers[n]=setTimeout(()=>r.classList.remove(mood),2300);
 }
-document.querySelectorAll("#board .row").forEach((r,n)=>{
-  r.querySelector(".plus").onclick=()=>{S.scores[n]++;draw();react(r,n,"yay")};
-  r.querySelector(".minus").onclick=()=>{S.scores[n]--;draw();react(r,n,"aww")};
+ROWS.forEach((r,n)=>{
+  r.querySelector(".plus").onclick=()=>{S.scores[n]++;draw();react(r,n,"yay");rankSoon()};
+  r.querySelector(".minus").onclick=()=>{S.scores[n]--;draw();react(r,n,"aww");rankSoon()};
 });
 // 15-second countdown: starts with each new question, shows the answer itself at zero
 const LIMIT=15;let tick=null,left=LIMIT,timedOut=false;
@@ -268,7 +287,7 @@ function idleT(){stopT();left=LIMIT;timedOut=false;showT()}
 $("timer").onclick=()=>{if(S.shown)return;if(tick!==null){stopT();showT()}else if(left>0&&left<LIMIT)runT();else startT()};
 $("reveal").onclick=()=>{S.shown=!S.shown;stopT();draw();showT()};
 $("next").onclick=()=>{
-  if(S.p<P.length){S.p++;S.shown=false;if(S.p===P.length){S.i=0;S.scores=[0,0,0,0]}draw();startT()}
+  if(S.p<P.length){S.p++;S.shown=false;if(S.p===P.length){S.i=0;S.scores=[0,0,0,0]}draw();rank();startT()}
   else if(S.i<Q.length-1){S.i++;S.shown=false;draw();startT()}
 };
 $("prev").onclick=()=>{
@@ -278,7 +297,7 @@ $("prev").onclick=()=>{
 // Two taps to confirm, since the frame has no confirm() dialog
 function twoTap(btn,label,sure,act){
   let t;btn.onclick=()=>{
-    if(btn.classList.contains("armed")){clearTimeout(t);btn.classList.remove("armed");btn.textContent=label;act();draw();idleT()}
+    if(btn.classList.contains("armed")){clearTimeout(t);btn.classList.remove("armed");btn.textContent=label;act();draw();rank();idleT()}
     else{btn.classList.add("armed");btn.textContent=sure;t=setTimeout(()=>{btn.classList.remove("armed");btn.textContent=label},3000)}
   };
 }
@@ -289,7 +308,7 @@ twoTap($("reset"),"New game · Нова гра","Tap again to clear scores · Щ
 function start(d){
   if(valid(d))S=d;else{try{const l=JSON.parse(localStorage.getItem(KEY));if(valid(l))S=l}catch(e){}}
   if(!(S.p>=0))S.p=0;
-  draw();showT();
+  draw();rank(false);showT();
 }
 const hot=window.claude&&window.claude.hot;
 if(hot){hot.snapshot(()=>S);hot.ready?hot.ready(start):start(hot.data||{})}else start({});
