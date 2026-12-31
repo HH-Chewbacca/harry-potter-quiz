@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wizard film quiz night</title>
+<meta name="claude:search" content="A bilingual quiz about the plot and characters of the Harry Potter films, with every question shown in English and Ukrainian at once. A host reveals answers and uses plus and minus buttons to keep score for four players. Dark candlelit look with a scoreboard under the question card. Trivia night, pub quiz, family quiz game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: one column, question card on top, four score rows beneath; single candlelit theme by choice */
+  color-scheme:dark;
+  --night:#14182b; --stone:#1f2540; --stone-hi:#2b3357; --parchment:#f1e6cf; --muted:#a9a6b8;
+  --candle:#e8b24a; --good:#6fbf8a; --bad:#d9735f;
+  --display:"Alegreya",Georgia,"Times New Roman",serif;
+  --body:"Alegreya Sans","Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--night);color:var(--parchment);font-family:var(--body);font-size:18px;line-height:1.4}
+main{max-width:720px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:16px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:10px}
+button:focus-visible{outline:3px solid var(--candle);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.top h1{font-family:var(--display);font-weight:700;font-size:1.5rem;margin:0;color:var(--candle)}
+.count{color:var(--muted);font-variant-numeric:tabular-nums}
+</style>
+<header class="top">
+  <h1>Wizard film quiz</h1>
+  <span class="count" id="count">Question 1 of 50</span>
+</header>
+
+<style>
+.card{background:var(--stone);border:1px solid var(--stone-hi);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.film{font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--candle)}
+.q{font-family:var(--display);font-weight:500;font-size:1.55rem;line-height:1.2;margin:0;text-wrap:balance}
+.q.uk{padding-top:14px;border-top:1px solid var(--stone-hi)}
+.answer{background:var(--night);border-left:4px solid var(--candle);border-radius:8px;padding:12px 14px;font-weight:700;font-size:1.15rem}
+.answer span{display:block}
+.answer span+span{margin-top:6px}
+.answer[hidden]{display:none}
+.nav{display:flex;gap:10px;flex-wrap:wrap}
+.nav button{flex:1 1 140px;min-height:52px;padding:8px 12px;background:var(--stone-hi);font-weight:700;line-height:1.15}
+.nav button small{display:block;font-weight:400;color:var(--muted);font-size:.8rem}
+.nav .primary{background:var(--candle);color:var(--night)}
+.nav .primary small{color:#4a3a14}
+.nav button:disabled{opacity:.4;cursor:default}
+</style>
+<section class="card" aria-live="polite">
+  <div class="film" id="film">Film 1 · Фільм 1</div>
+  <p class="q" id="qen" lang="en">Which platform does the Hogwarts Express leave from?</p>
+  <p class="q uk" id="quk" lang="uk">З якої платформи вирушає Гоґвортський експрес?</p>
+  <div class="answer" id="answer" hidden><span id="aen" lang="en"></span><span id="auk" lang="uk"></span></div>
+  <div class="nav">
+    <button id="prev" type="button">Back<small>Назад</small></button>
+    <button id="reveal" type="button">Show answer<small>Показати відповідь</small></button>
+    <button id="next" type="button" class="primary">Next question<small>Наступне питання</small></button>
+  </div>
+</section>
+
+<style>
+.board{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:1fr 60px 64px 60px;align-items:center;gap:10px;background:var(--stone);border:1px solid var(--stone-hi);border-radius:14px;padding:10px 12px}
+.row.lead{border-color:var(--candle)}
+.name{font-family:var(--display);font-weight:700;font-size:1.35rem;overflow-wrap:anywhere}
+.score{text-align:center;font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums}
+.row button{height:56px;font-size:1.3rem;font-weight:700;color:var(--night)}
+.minus{background:var(--bad)} .plus{background:var(--good)}
+.row button:active{transform:scale(.95)}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.tools button{flex:1 1 140px;min-height:44px;background:transparent;border:1px solid var(--stone-hi);color:var(--muted);font-size:.95rem;padding:6px 10px}
+.tools button.armed{border-color:var(--bad);color:var(--bad)}
+</style>
+<section class="board" id="board" aria-label="Scores">
+  <div class="row"><span class="name">Lizzie</span><button class="minus" type="button" aria-label="Lizzie minus one">−1</button><span class="score">0</span><button class="plus" type="button" aria-label="Lizzie plus one">+1</button></div>
+  <div class="row"><span class="name">Nataliya</span><button class="minus" type="button" aria-label="Nataliya minus one">−1</button><span class="score">0</span><button class="plus" type="button" aria-label="Nataliya plus one">+1</button></div>
+  <div class="row"><span class="name">Sasha</span><button class="minus" type="button" aria-label="Sasha minus one">−1</button><span class="score">0</span><button class="plus" type="button" aria-label="Sasha plus one">+1</button></div>
+  <div class="row"><span class="name">Peter</span><button class="minus" type="button" aria-label="Peter minus one">−1</button><span class="score">0</span><button class="plus" type="button" aria-label="Peter plus one">+1</button></div>
+</section>
+<div class="tools">
+  <button id="shuffle" type="button">Shuffle questions · Перемішати</button>
+  <button id="reset" type="button">New game · Нова гра</button>
+</div>
+
+</main>
+<script>
+// [film, question EN, question UK, answer EN, answer UK]
+const Q=[
+[1,"Which platform does the Hogwarts Express leave from?","З якої платформи вирушає Гоґвортський експрес?","Platform 9¾","Платформа 9¾"],
+[1,"What is the name of Harry's owl?","Як звати сову Гаррі?","Hedwig","Гедвіґа"],
+[1,"Which other house does the Sorting Hat consider for Harry?","Який ще гуртожиток Сортувальний капелюх розглядав для Гаррі?","Slytherin","Слизерин"],
+[1,"What is the name of Hagrid's three-headed dog?","Як звати триголового пса Геґріда?","Fluffy","Пухнастик"],
+[1,"What does Harry see in the Mirror of Erised?","Що Гаррі бачить у Дзеркалі Яцрес?","His parents","Своїх батьків"],
+[1,"Which ball must the Seeker catch to end a Quidditch match?","Який м'яч має впіймати ловець, щоб закінчити матч із квідичу?","The Golden Snitch","Золотий снич"],
+[1,"Which teacher is hiding Voldemort under his turban?","Який учитель ховає Волдеморта під своїм тюрбаном?","Professor Quirrell","Професор Квірел"],
+[1,"Which game do Harry, Ron and Hermione have to play, as living pieces, to reach the Stone?","У яку гру Гаррі, Рон і Герміона мусять зіграти як живі фігури, щоб дістатися до каменя?","Wizard chess","Чарівні шахи"],
+[2,"What kind of creature is Dobby?","Що за істота Добі?","A house-elf","Ельф-домовик"],
+[2,"How do Harry and Ron get to Hogwarts when they miss the train?","Як Гаррі й Рон дісталися до Гоґвортсу, коли спізнилися на потяг?","In a flying car","На летючому автомобілі"],
+[2,"Which potion lets Harry and Ron look like Crabbe and Goyle?","Яке зілля допомогло Гаррі й Рону стати схожими на Креба і Ґойла?","Polyjuice Potion","Багатозільна настійка"],
+[2,"What goes wrong when Hermione drinks that potion?","Що пішло не так, коли Герміона випила це зілля?","She turns part cat","Вона стала наполовину кішкою"],
+[2,"What monster lives in the Chamber of Secrets?","Яке чудовисько живе в Таємній кімнаті?","A basilisk","Василіск"],
+[2,"Whose diary takes control of Ginny?","Чий щоденник заволодів Джіні?","Tom Riddle's","Тома Редла"],
+[2,"What does Harry pull out of the Sorting Hat in the Chamber?","Що Гаррі витягує із Сортувального капелюха в Таємній кімнаті?","The sword of Gryffindor","Меч Ґрифіндора"],
+[2,"What heals Harry's wound from the basilisk's fang?","Що зцілило рану Гаррі від ікла василіска?","The phoenix's tears (Fawkes)","Сльози фенікса (Фоукса)"],
+[2,"Which item of clothing sets Dobby free?","Яка річ з одягу звільнила Добі?","A sock","Шкарпетка"],
+[3,"Which relative does Harry accidentally blow up like a balloon?","Кого з родичів Гаррі випадково надув, як повітряну кулю?","Aunt Marge","Тітоньку Мардж"],
+[3,"What creatures guard the prison of Azkaban?","Які істоти охороняють в'язницю Азкабан?","Dementors","Дементори"],
+[3,"What is the name of the hippogriff in Hagrid's first lesson?","Як звати гіпогрифа з першого уроку Геґріда?","Buckbeak","Бакбик"],
+[3,"What is Professor Lupin's secret?","Яка таємниця професора Люпина?","He is a werewolf","Він вовкулака"],
+[3,"What map shows where everyone in Hogwarts is?","Яка карта показує, де перебуває кожен у Гоґвортсі?","The Marauder's Map","Карта мародерів"],
+[3,"What shape does Harry's Patronus take?","Якої форми набуває патронус Гаррі?","A stag","Олень"],
+[3,"Who is Ron's rat Scabbers really?","Ким насправді є Скеберс, пацюк Рона?","Peter Pettigrew","Пітер Петіґру"],
+[3,"How is Sirius Black connected to Harry?","Ким Сіріус Блек доводиться Гаррі?","He is his godfather","Він його хрещений батько"],
+[3,"What does Hermione use to go back in time?","Чим користується Герміона, щоб повернутися в часі?","A Time-Turner","Часоворот"],
+[4,"Who really put Harry's name into the Goblet of Fire?","Хто насправді вкинув ім'я Гаррі в Келих вогню?","Barty Crouch Jr, disguised as Mad-Eye Moody","Барті Кравч-молодший у подобі Дикозора Муді"],
+[4,"What creature does Harry face in the first task?","З якою істотою Гаррі бореться в першому завданні?","A dragon","Дракон"],
+[4,"In the film, who gives Harry the gillyweed for the second task?","Хто у фільмі дає Гаррі зяброрості для другого завдання?","Neville","Невіл"],
+[4,"Whom does Harry have to rescue from the bottom of the lake?","Кого Гаррі має врятувати з дна озера?","Ron","Рона"],
+[4,"Who takes Hermione to the Yule Ball?","Хто запросив Герміону на Різдвяний бал?","Viktor Krum","Віктор Крум"],
+[4,"Which champion is killed in the graveyard?","Якого чемпіона вбито на цвинтарі?","Cedric Diggory","Седрик Діґорі"],
+[5,"What do the students call their secret defence group?","Як учні називають свій таємний гурток захисту?","Dumbledore's Army","Дамблдорова армія"],
+[5,"Where does that group practise in secret?","Де цей гурток таємно тренується?","The Room of Requirement","Кімната на вимогу"],
+[5,"Which teacher dressed in pink takes over Hogwarts?","Яка вчителька в рожевому захопила владу в Гоґвортсі?","Dolores Umbridge","Долорес Амбридж"],
+[5,"What creatures pull the school carriages, seen only by those who have seen death?","Які істоти тягнуть шкільні карети і видимі лише тим, хто бачив смерть?","Thestrals","Тестрали"],
+[5,"Who kills Sirius Black?","Хто вбиває Сіріуса Блека?","Bellatrix Lestrange","Белатриса Лестранж"],
+[6,"What does the potion Felix Felicis do?","Як діє зілля «Фелікс Феліціс»?","It brings good luck","Приносить удачу"],
+[6,"Who turns out to be the Half-Blood Prince?","Хто виявився Напівкровним Принцом?","Severus Snape","Северус Снейп"],
+[6,"What task does Voldemort give Draco Malfoy?","Яке завдання Волдеморт дав Драко Мелфою?","To kill Dumbledore","Убити Дамблдора"],
+[6,"What are the objects in which Voldemort hid pieces of his soul called?","Як називаються предмети, у яких Волдеморт сховав частинки своєї душі?","Horcruxes","Горокракси"],
+[6,"Which Weasley does Harry kiss in the Room of Requirement?","Кого з Візлі Гаррі цілує в Кімнаті на вимогу?","Ginny","Джіні"],
+[7,"What does Hermione do to her parents before leaving home?","Що Герміона робить зі своїми батьками, перш ніж піти з дому?","She wipes herself from their memories","Стирає себе з їхньої пам'яті"],
+[7,"Name the three Deathly Hallows.","Назвіть три Смертельні реліквії.","The Elder Wand, the Resurrection Stone and the Invisibility Cloak","Бузинова паличка, Воскресальний камінь і плащ-невидимка"],
+[7,"Who destroys the locket Horcrux, and with what?","Хто знищив медальйон-горокракс і чим?","Ron, with the sword of Gryffindor","Рон, мечем Ґрифіндора"],
+[7,"Who dies rescuing Harry and his friends from Malfoy Manor?","Хто гине, рятуючи Гаррі та його друзів із маєтку Мелфоїв?","Dobby","Добі"],
+[8,"How do Harry, Ron and Hermione escape from Gringotts bank?","Як Гаррі, Рон і Герміона втекли з банку Ґрінґотс?","On the back of a dragon","На спині дракона"],
+[8,"Who kills the snake Nagini?","Хто вбиває змію Наджіні?","Neville Longbottom","Невіл Лонґботом"],
+[8,"Who defeats Bellatrix Lestrange in the Battle of Hogwarts?","Хто перемагає Белатрису Лестранж у битві за Гоґвортс?","Molly Weasley","Молі Візлі"],
+[8,"What shape is Snape's Patronus, and whose did it match?","Якої форми патронус Снейпа і чий патронус він повторює?","A doe, the same as Lily Potter's","Лань, як у Лілі Поттер"]
+];
+const NAMES=["Lizzie","Nataliya","Sasha","Peter"], KEY="hpquiz1";
+const $=id=>document.getElementById(id);
+let S={order:Q.map((_,i)=>i),i:0,shown:false,scores:[0,0,0,0]};
+
+function valid(d){return d&&Array.isArray(d.order)&&d.order.length===Q.length&&Array.isArray(d.scores)&&d.scores.length===4}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function draw(){
+  const q=Q[S.order[S.i]];
+  $("count").textContent="Question "+(S.i+1)+" of "+Q.length;
+  $("film").textContent="Film "+q[0]+" · Фільм "+q[0];
+  $("qen").textContent=q[1]; $("quk").textContent=q[2];
+  $("aen").textContent=q[3]; $("auk").textContent=q[4];
+  $("answer").hidden=!S.shown;
+  $("reveal").firstChild.textContent=S.shown?"Hide answer":"Show answer";
+  $("reveal").querySelector("small").textContent=S.shown?"Сховати відповідь":"Показати відповідь";
+  $("prev").disabled=S.i===0; $("next").disabled=S.i===Q.length-1;
+  const max=Math.max(...S.scores);
+  document.querySelectorAll("#board .row").forEach((r,n)=>{
+    r.querySelector(".score").textContent=S.scores[n];
+    r.classList.toggle("lead",max>0&&S.scores[n]===max);
+  });
+  save();
+}
+document.querySelectorAll("#board .row").forEach((r,n)=>{
+  r.querySelector(".plus").onclick=()=>{S.scores[n]++;draw()};
+  r.querySelector(".minus").onclick=()=>{S.scores[n]--;draw()};
+});
+$("reveal").onclick=()=>{S.shown=!S.shown;draw()};
+$("next").onclick=()=>{if(S.i<Q.length-1){S.i++;S.shown=false;draw()}};
+$("prev").onclick=()=>{if(S.i>0){S.i--;S.shown=false;draw()}};
+// Two taps to confirm, since the frame has no confirm() dialog
+function twoTap(btn,label,sure,act){
+  let t;btn.onclick=()=>{
+    if(btn.classList.contains("armed")){clearTimeout(t);btn.classList.remove("armed");btn.textContent=label;act();draw()}
+    else{btn.classList.add("armed");btn.textContent=sure;t=setTimeout(()=>{btn.classList.remove("armed");btn.textContent=label},3000)}
+  };
+}
+function shuffled(){const a=Q.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+twoTap($("shuffle"),"Shuffle questions · Перемішати","Tap again to shuffle · Ще раз",()=>{S.order=shuffled();S.i=0;S.shown=false});
+twoTap($("reset"),"New game · Нова гра","Tap again to clear scores · Ще раз",()=>{S={order:Q.map((_,i)=>i),i:0,shown:false,scores:[0,0,0,0]}});
+
+function start(d){
+  if(valid(d))S=d;else{try{const l=JSON.parse(localStorage.getItem(KEY));if(valid(l))S=l}catch(e){}}
+  draw();
+}
+const hot=window.claude&&window.claude.hot;
+if(hot){hot.snapshot(()=>S);hot.ready?hot.ready(start):start(hot.data||{})}else start({});
+</script>
+</body>
+</html>
