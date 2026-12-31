@@ -153,6 +153,7 @@ button:focus-visible{outline:3px solid var(--candle);outline-offset:2px}
 .btns button:active{transform:scale(.95)}
 .btns button:disabled{opacity:.3;cursor:default}
 .row.won .score{color:var(--good)}
+.row.lost .score{color:var(--bad)}
 /* faces: neutral by default, grin on .yay, sad with a tear on .aww */
 .m-h,.m-s,.e-h,.tear{display:none}
 .yay .m-h,.yay .e-h,.aww .m-s,.aww .tear{display:block}
@@ -241,7 +242,7 @@ const P=[
 ];
 const KEY="hpquiz1", ROSTER="hpquiz_roster", MAXP=8;
 const $=id=>document.getElementById(id);
-const fresh=()=>({order:Q.map((_,i)=>i),p:0,i:0,shown:false,won:null,players:null,scores:[],draft:null,done:false});
+const fresh=()=>({order:Q.map((_,i)=>i),p:0,i:0,shown:false,won:null,lost:null,players:null,scores:[],draft:null,done:false});
 let S=fresh();
 
 // Avatar library. Each cartoon face has neutral, happy and sad expressions.
@@ -294,6 +295,40 @@ const FACES=[
   back:'<path d="M24 46 Q14 70 26 92 L40 80Z M76 46 Q86 70 74 92 L60 80Z" fill="#e6e6ea"/>',
   beard:'<path d="M27 54 Q27 90 50 97 Q73 90 73 54 Q68 60 62 57.5 Q50 53 38 57.5 Q32 60 27 54Z" fill="#eeeef2"/>',
   front:'<path d="M27 33 Q46 -10 62 3 Q55 10 73 33 Q50 24 27 33Z" fill="#4b3690"/><path d="M14 37 Q50 20 86 37 L84 42 Q50 28 16 42Z" fill="#3b2a6b"/><g fill="#e8b24a"><circle cx="46" cy="18" r="2"/><circle cx="58" cy="25" r="1.4"/><circle cx="40" cy="27" r="1.2"/></g>'}
+,
+ {bg:"#7a4a2a",skin:"#b9794f",rx:25,ry:29,hair:"#17131a",eye:"#1a1210",lip:"#8a443c",shirt:"#c0392b",
+  back:'<path d="M18 98 Q9 12 50 12 Q91 12 82 98Z" fill="#17131a"/>',
+  front:'<path d="M24 43 Q23 16 50 16 Q77 16 76 43 Q66 26 50 25 Q34 26 24 43Z" fill="#17131a"/><path d="M24.5 32 Q50 19 75.5 32 L76 37.5 Q50 24.5 24 37.5Z" fill="#e8b24a"/>'},
+ {bg:"#5a2d6b",skin:"#f1c9a5",rx:24,ry:30,hair:"#3fbf6a",brow:"#3a2f2a",eye:"#3a2f2a",lip:"#b5655a",shirt:"#22222a",
+  back:'',
+  front:'<path d="M42 27 Q38 3 50 1 Q62 3 58 27 Q50 22 42 27Z" fill="#3fbf6a"/><path d="M45 22 L47 6 M50 21 V4 M55 22 L53 6" stroke="#2c8f4c" stroke-width="1.2" fill="none"/>',
+  extra:'<path d="M40 82 L50 90 L60 82" fill="none" stroke="#d9d9de" stroke-width="2"/>'},
+ {bg:"#6b3f5a",skin:"#d9a47a",rx:23,ry:28,hair:"#2f8f8a",brow:"#3a2a22",eye:"#3a2a22",lip:"#b05a60",shirt:"#2f8f8a",cheek:1,
+  back:'<path d="M13 100 Q8 9 50 9 Q92 9 87 100Z" fill="#2f8f8a"/>',
+  front:'<path d="M21 52 Q18 13 50 13 Q82 13 79 52 Q78 29 50 27 Q22 29 21 52Z" fill="#2f8f8a"/><path d="M21 50 Q22 82 50 86 Q78 82 79 50 Q75 76 50 78.5 Q25 76 21 50Z" fill="#2f8f8a"/><path d="M30 24 Q50 17 70 24" fill="none" stroke="#257a75" stroke-width="2"/>'},
+ {bg:"#4a5a2a",skin:"#f0c3a4",rx:25,ry:30,hair:"#b5562a",eye:"#3f5a6a",lip:"#b5655a",shirt:"#6b6b73",
+  back:'',
+  beard:'<path d="M25 50 Q25 79 50 79.5 Q75 79 75 50 Q72 58 63 56 Q50 52 37 56 Q28 58 25 50Z" fill="#b5562a"/>',
+  front:'<path d="M23 40 Q22 10 50 10 Q78 10 77 40Z" fill="#2f4f8f"/><rect x="21" y="33" width="58" height="9" rx="4" fill="#24407a"/><circle cx="50" cy="8" r="5.5" fill="#e6e6ea"/>'},
+ {bg:"#2f6b7a",skin:"#f6d5bd",rx:25,ry:28,hair:"#8a5fd0",brow:"#5a3f8a",eye:"#4a3a6a",lip:"#d9788a",shirt:"#f2d24a",cheek:1,
+  back:'<circle cx="24" cy="20" r="12" fill="#8a5fd0"/><circle cx="76" cy="20" r="12" fill="#8a5fd0"/>',
+  front:'<path d="M24 44 Q23 16 50 16 Q77 16 76 44 Q70 32 60 31 Q50 36 40 31 Q30 32 24 44Z" fill="#8a5fd0"/>'},
+ {bg:"#7a6a2a",skin:"#f0cf9f",rx:25,ry:29,hair:"#15131a",eye:"#15131a",lip:"#b5655a",shirt:"#d6453d",
+  back:'',
+  front:'<path d="M24 44 L22 24 L31 30 L33 12 L42 24 L50 8 L58 24 L67 12 L69 30 L78 24 L76 44 Q66 30 50 29 Q34 30 24 44Z" fill="#15131a"/>'},
+ {bg:"#5a3a3a",skin:"#e9b796",rx:25,ry:30,hair:"#e6e6ea",brow:"#bdbdc4",eye:"#4a4a5a",lip:"#b5655a",shirt:"#5a6b4a",
+  back:'',
+  beard:'<path d="M35 58.5 Q43 53 50 57.5 Q57 53 65 58.5 Q57 63 50 60 Q43 63 35 58.5Z" fill="#ececf0"/>',
+  front:'<path d="M26 47 Q24 41 27 37 L31 46Z M74 47 Q76 41 73 37 L69 46Z" fill="#e6e6ea"/><path d="M22 37 Q24 12 52 13 Q80 14 82 33 Q87 37 80 40 Q50 29 22 40Z" fill="#6b5a45"/>'},
+ {bg:"#2a6b5a",skin:"#f4cfb4",rx:25,ry:29,hair:"#ef7fb0",brow:"#b84f80",eye:"#3a5a8a",lip:"#d9607a",shirt:"#3a3f6b",cheek:1,
+  back:'<path d="M17 100 Q7 12 50 12 Q93 12 83 100Z" fill="#ef7fb0"/>',
+  front:'<path d="M24 46 Q20 16 50 15 Q80 16 76 46 Q72 30 56 26 Q40 40 24 46Z" fill="#ef7fb0"/>'},
+ {bg:"#2a2f5a",skin:"#a66f48",rx:25,ry:29,hair:"#2a1f1a",eye:"#1a1210",lip:"#7a3f38",shirt:"#3a7ad0",
+  back:'<g fill="#2a1f1a"><circle cx="28" cy="34" r="11"/><circle cx="72" cy="34" r="11"/></g>',
+  front:'<g fill="#2a1f1a"><circle cx="36" cy="23" r="10"/><circle cx="50" cy="20" r="11"/><circle cx="64" cy="23" r="10"/></g><path d="M21 48 Q19 7 50 7 Q81 7 79 48" fill="none" stroke="#e6e6ea" stroke-width="4"/><rect x="15" y="40" width="11" height="19" rx="5" fill="#d6453d"/><rect x="74" y="40" width="11" height="19" rx="5" fill="#d6453d"/>'},
+ {bg:"#5a2a4a",skin:"#f0cbb0",rx:24,ry:29,hair:"#e07a2a",brow:"#a8551a",eye:"#3f6b3a",lip:"#c0506a",shirt:"#26262e",cheek:1,
+  back:'<path d="M20 98 Q13 30 50 26 Q87 30 80 98Z" fill="#e07a2a"/>',
+  front:'<path d="M28 33 Q44 -9 58 2 Q54 12 72 33 Q50 24 28 33Z" fill="#26262e"/><path d="M29 30 Q50 21 71 30 L72 35 Q50 26 28 35Z" fill="#6fbf8a"/><path d="M12 38 Q50 20 88 38 L86 43 Q50 28 14 43Z" fill="#1b1b22"/>'}
 ];
 function face(c){
   const d=k=>c[k]||"";
@@ -306,7 +341,7 @@ ${d("extra")}
 <ellipse cx="50" cy="48" rx="${c.rx}" ry="${c.ry}" fill="${c.skin}"/>
 ${d("beard")}${d("front")}
 ${c.cheek?'<circle cx="34" cy="57" r="4.5" fill="#f08a8a" opacity=".35"/><circle cx="66" cy="57" r="4.5" fill="#f08a8a" opacity=".35"/>':''}
-<g fill="none" stroke="${c.hair}" stroke-width="2.2" stroke-linecap="round"><path class="b-n" d="M34 39.5 L45 38.5 M55 38.5 L66 39.5"/><path class="b-s" d="M34 41.5 L45 37 M55 37 L66 41.5"/></g>
+<g fill="none" stroke="${c.brow||c.hair}" stroke-width="2.2" stroke-linecap="round"><path class="b-n" d="M34 39.5 L45 38.5 M55 38.5 L66 39.5"/><path class="b-s" d="M34 41.5 L45 37 M55 37 L66 41.5"/></g>
 <g class="e-n" fill="${c.eye}"><circle cx="39" cy="47" r="2.7"/><circle cx="61" cy="47" r="2.7"/></g>
 <g class="e-h" fill="none" stroke="#2b2222" stroke-width="2.2" stroke-linecap="round"><path d="M35.5 48.5 Q39 43.5 42.5 48.5"/><path d="M57.5 48.5 Q61 43.5 64.5 48.5"/></g>
 ${d("glasses")}
@@ -330,10 +365,18 @@ function buildBoard(){
   const b=$("board");
   b.innerHTML=(S.players||[]).map(pl=>{const n=esc(pl.name);return `<div class="row">${face(FACES[pl.av]||FACES[0])}<div class="side"><span class="name">${n}</span><div class="btns"><button class="minus" type="button" aria-label="${n} minus one">−1</button><button class="plus" type="button" aria-label="${n} plus one">+1</button></div></div><span class="score">0</span></div>`}).join("");
   ROWS=[...b.children];
-  // one +1 per question: once a player has the point, every +1 is locked until the next question (or the point is taken back with -1)
+  // Each question allows one +1 and one -1, for different players.
+  // Tapping the opposite button on the same player takes that mark back.
   ROWS.forEach((r,n)=>{
-    r.querySelector(".plus").onclick=()=>{if(S.won!=null)return;S.scores[n]++;S.won=n;draw();react(r,n,"yay");rankSoon()};
-    r.querySelector(".minus").onclick=()=>{S.scores[n]--;if(S.won===n)S.won=null;draw();react(r,n,"aww");rankSoon()};
+    r.querySelector(".plus").onclick=()=>{
+      // a point can only be given once the host has shown the answer, and not after time ran out
+      if(S.lost===n)S.lost=null;else if(S.won==null&&S.shown&&!timedOut)S.won=n;else return;
+      S.scores[n]++;draw();react(r,n,"yay");rankSoon();
+    };
+    r.querySelector(".minus").onclick=()=>{
+      if(S.won===n)S.won=null;else if(S.lost==null)S.lost=n;else return;
+      S.scores[n]--;draw();react(r,n,"aww");rankSoon();
+    };
   });
 }
 function rank(animate){
@@ -396,7 +439,7 @@ $("go").onclick=()=>{
   try{localStorage.setItem(ROSTER,JSON.stringify(S.players));localStorage.setItem(ROSTER+"_q",d.q)}catch(e){}
   // a shorter quiz takes questions spread evenly across all eight films, still in film order
   S.order=Array.from({length:d.q},(_,k)=>Math.floor(k*Q.length/d.q));
-  S.scores=S.players.map(()=>0);S.p=0;S.i=0;S.shown=false;S.won=null;S.draft=null;S.done=false;
+  S.scores=S.players.map(()=>0);S.p=0;S.i=0;S.shown=false;S.won=null;S.lost=null;S.draft=null;S.done=false;
   buildBoard();draw();idleT();
   try{window.scrollTo(0,0)}catch(e){}
 };
@@ -426,8 +469,9 @@ function draw(){
   ROWS.forEach((r,n)=>{
     r.querySelector(".score").textContent=S.scores[n];
     r.classList.toggle("lead",max>0&&S.scores[n]===max);
-    r.querySelector(".plus").disabled=S.won!=null;
-    r.classList.toggle("won",S.won===n);
+    r.querySelector(".plus").disabled=S.lost!==n&&(S.won!=null||!S.shown||timedOut);
+    r.querySelector(".minus").disabled=S.lost!=null&&S.won!==n;
+    r.classList.toggle("won",S.won===n);r.classList.toggle("lost",S.lost===n);
   });
   save();
 }
@@ -449,8 +493,8 @@ function idleT(){stopT();left=LIMIT;timedOut=false;showT()}
 $("timer").onclick=()=>{if(S.shown)return;if(tick!==null){stopT();showT()}else if(left>0&&left<LIMIT)runT();else startT()};
 $("reveal").onclick=()=>{S.shown=!S.shown;stopT();draw();showT()};
 $("next").onclick=()=>{
-  if(S.p<P.length){S.p++;S.shown=false;S.won=null;if(S.p===P.length){S.i=0;S.scores=S.players.map(()=>0)}draw();rank();startT()}
-  else if(S.i<S.order.length-1){S.i++;S.shown=false;S.won=null;draw();startT()}
+  if(S.p<P.length){S.p++;S.shown=false;S.won=null;S.lost=null;if(S.p===P.length){S.i=0;S.scores=S.players.map(()=>0)}draw();rank();startT()}
+  else if(S.i<S.order.length-1){S.i++;S.shown=false;S.won=null;S.lost=null;draw();startT()}
   else{stopT();S.done=true;draw();rank(false);finale()}
 };
 
@@ -494,8 +538,8 @@ function fireworks(){
 $("finback").onclick=()=>{S.done=false;stopFx();draw()};
 $("finnew").onclick=()=>{stopFx();S=fresh();buildBoard();draw();idleT()};
 $("prev").onclick=()=>{
-  if(S.p<P.length){if(S.p>0){S.p--;S.shown=false;S.won=null;draw();startT()}}
-  else if(S.i>0){S.i--;S.shown=false;S.won=null;draw();startT()}
+  if(S.p<P.length){if(S.p>0){S.p--;S.shown=false;S.won=null;S.lost=null;draw();startT()}}
+  else if(S.i>0){S.i--;S.shown=false;S.won=null;S.lost=null;draw();startT()}
 };
 // Two taps to confirm, since the frame has no confirm() dialog
 function twoTap(btn,label,sure,act){
@@ -505,7 +549,7 @@ function twoTap(btn,label,sure,act){
   };
 }
 function shuffled(){const a=Q.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-twoTap($("shuffle"),"Shuffle questions · Перемішати","Tap again to shuffle · Ще раз",()=>{S.order=shuffled().slice(0,S.order.length);S.i=0;S.shown=false;S.won=null});
+twoTap($("shuffle"),"Shuffle questions · Перемішати","Tap again to shuffle · Ще раз",()=>{S.order=shuffled().slice(0,S.order.length);S.i=0;S.shown=false;S.won=null;S.lost=null});
 // New game goes back to the player setup, filled in with the last players
 twoTap($("reset"),"New game · Нова гра","Tap again for a new game · Ще раз",()=>{S=fresh();buildBoard()});
 
