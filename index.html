@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wizard film quiz night</title>
-<meta name="claude:search" content="A bilingual quiz about the plot and characters of the Harry Potter films, with every question shown in English and Ukrainian at once. A host reveals answers and uses plus and minus buttons to keep score for four players, whose cartoon faces smile or look sad as points change. Dark candlelit look with a scoreboard under the question card. Trivia night, pub quiz, family quiz game.">
+<meta name="claude:search" content="A bilingual quiz about the plot and characters of the Harry Potter films, with every question shown in English and Ukrainian at once. Each question has a 15 second countdown that shows the answer when it runs out. A host reveals answers and uses plus and minus buttons to keep score for four players, whose cartoon faces smile or look sad as points change. Dark candlelit look with a scoreboard under the question card. Trivia night, pub quiz, family quiz game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -40,6 +40,11 @@ button:focus-visible{outline:3px solid var(--candle);outline-offset:2px}
 
 <style>
 .card{background:var(--stone);border:1px solid var(--stone-hi);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.cardtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#timer{flex:none;min-width:64px;min-height:44px;padding:4px 14px;border-radius:22px;background:var(--night);border:2px solid var(--candle);color:var(--candle);font-weight:700;font-size:1.25rem;font-variant-numeric:tabular-nums}
+#timer.idle{font-size:.95rem}
+#timer.urgent{border-color:var(--bad);color:var(--bad)}
+#timer.done{border-color:var(--stone-hi);color:var(--muted);font-size:.9rem}
 .film{font-size:.85rem;letter-spacing:.08em;text-transform:uppercase;color:var(--candle)}
 .q{font-family:var(--display);font-weight:500;font-size:1.55rem;line-height:1.2;margin:0;text-wrap:balance}
 .q.uk{padding-top:14px;border-top:1px solid var(--stone-hi)}
@@ -55,7 +60,7 @@ button:focus-visible{outline:3px solid var(--candle);outline-offset:2px}
 .nav button:disabled{opacity:.4;cursor:default}
 </style>
 <section class="card" aria-live="polite">
-  <div class="film" id="film">Practice, scores reset after · Тренування</div>
+  <div class="cardtop"><div class="film" id="film">Practice, scores reset after · Тренування</div><button id="timer" type="button" class="idle">Start 15s</button></div>
   <p class="q" id="qen" lang="en">What is the name of the school of magic that Harry attends?</p>
   <p class="q uk" id="quk" lang="uk">Як називається школа магії, у якій навчається Гаррі?</p>
   <div class="answer" id="answer" hidden><span id="aen" lang="en"></span><span id="auk" lang="uk"></span></div>
@@ -68,15 +73,14 @@ button:focus-visible{outline:3px solid var(--candle);outline-offset:2px}
 
 <style>
 .board{display:flex;flex-direction:column;gap:10px}
-.row{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:12px;background:var(--stone);border:1px solid var(--stone-hi);border-radius:14px;padding:10px 12px}
+.row{display:grid;grid-template-columns:84px 1fr auto;align-items:center;gap:12px;background:var(--stone);border:1px solid var(--stone-hi);border-radius:14px;padding:10px 12px}
 .row.lead{border-color:var(--candle)}
 .av{width:84px;height:84px;border-radius:50%;display:block;overflow:hidden}
 .side{display:flex;flex-direction:column;gap:8px;min-width:0}
-.line{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .name{font-family:var(--display);font-weight:700;font-size:1.35rem;overflow-wrap:anywhere}
-.score{font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums}
+.score{font-size:3.2rem;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;min-width:1.4ch;text-align:right;padding-right:4px}
 .btns{display:flex;gap:10px}
-.btns button{flex:1;height:48px;font-size:1.25rem;font-weight:700;color:var(--night)}
+.btns button{flex:0 0 62px;height:46px;font-size:1.25rem;font-weight:700;color:var(--night)}
 .minus{background:var(--bad)} .plus{background:var(--good)}
 .btns button:active{transform:scale(.95)}
 /* faces: neutral by default, grin on .yay, sad with a tear on .aww */
@@ -213,7 +217,7 @@ ${d("glasses")}
 <path class="tear" d="M38 52 q-2.6 4.2 0 5.8 q2.6 -1.6 0 -5.8Z" fill="#8fd0f5"/>
 </g></svg>`;
 }
-$("board").innerHTML=NAMES.map((n,i)=>`<div class="row">${face(FACES[i])}<div class="side"><div class="line"><span class="name">${n}</span><span class="score">0</span></div><div class="btns"><button class="minus" type="button" aria-label="${n} minus one">−1</button><button class="plus" type="button" aria-label="${n} plus one">+1</button></div></div></div>`).join("");
+$("board").innerHTML=NAMES.map((n,i)=>`<div class="row">${face(FACES[i])}<div class="side"><span class="name">${n}</span><div class="btns"><button class="minus" type="button" aria-label="${n} minus one">−1</button><button class="plus" type="button" aria-label="${n} plus one">+1</button></div></div><span class="score">0</span></div>`).join("");
 
 function valid(d){return d&&Array.isArray(d.order)&&d.order.length===Q.length&&Array.isArray(d.scores)&&d.scores.length===4}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -246,19 +250,35 @@ document.querySelectorAll("#board .row").forEach((r,n)=>{
   r.querySelector(".plus").onclick=()=>{S.scores[n]++;draw();react(r,n,"yay")};
   r.querySelector(".minus").onclick=()=>{S.scores[n]--;draw();react(r,n,"aww")};
 });
-$("reveal").onclick=()=>{S.shown=!S.shown;draw()};
+// 15-second countdown: starts with each new question, shows the answer itself at zero
+const LIMIT=15;let tick=null,left=LIMIT,timedOut=false;
+function showT(){
+  const b=$("timer"),run=tick!==null;
+  b.textContent=timedOut?"Time's up · Час вийшов":run?left:left<LIMIT&&!S.shown?"Paused "+left:S.shown?"Answered":"Start "+LIMIT+"s";
+  b.className=timedOut||(S.shown&&!run)?"done":run?(left<=5?"urgent":""):"idle";
+}
+function stopT(){clearInterval(tick);tick=null}
+function runT(){
+  stopT();timedOut=false;
+  tick=setInterval(()=>{left--;if(left<=0){stopT();timedOut=true;S.shown=true;draw()}showT()},1000);
+  showT();
+}
+function startT(){left=LIMIT;runT()}
+function idleT(){stopT();left=LIMIT;timedOut=false;showT()}
+$("timer").onclick=()=>{if(S.shown)return;if(tick!==null){stopT();showT()}else if(left>0&&left<LIMIT)runT();else startT()};
+$("reveal").onclick=()=>{S.shown=!S.shown;stopT();draw();showT()};
 $("next").onclick=()=>{
-  if(S.p<P.length){S.p++;S.shown=false;if(S.p===P.length){S.i=0;S.scores=[0,0,0,0]}draw()}
-  else if(S.i<Q.length-1){S.i++;S.shown=false;draw()}
+  if(S.p<P.length){S.p++;S.shown=false;if(S.p===P.length){S.i=0;S.scores=[0,0,0,0]}draw();startT()}
+  else if(S.i<Q.length-1){S.i++;S.shown=false;draw();startT()}
 };
 $("prev").onclick=()=>{
-  if(S.p<P.length){if(S.p>0){S.p--;S.shown=false;draw()}}
-  else if(S.i>0){S.i--;S.shown=false;draw()}
+  if(S.p<P.length){if(S.p>0){S.p--;S.shown=false;draw();startT()}}
+  else if(S.i>0){S.i--;S.shown=false;draw();startT()}
 };
 // Two taps to confirm, since the frame has no confirm() dialog
 function twoTap(btn,label,sure,act){
   let t;btn.onclick=()=>{
-    if(btn.classList.contains("armed")){clearTimeout(t);btn.classList.remove("armed");btn.textContent=label;act();draw()}
+    if(btn.classList.contains("armed")){clearTimeout(t);btn.classList.remove("armed");btn.textContent=label;act();draw();idleT()}
     else{btn.classList.add("armed");btn.textContent=sure;t=setTimeout(()=>{btn.classList.remove("armed");btn.textContent=label},3000)}
   };
 }
@@ -269,7 +289,7 @@ twoTap($("reset"),"New game · Нова гра","Tap again to clear scores · Щ
 function start(d){
   if(valid(d))S=d;else{try{const l=JSON.parse(localStorage.getItem(KEY));if(valid(l))S=l}catch(e){}}
   if(!(S.p>=0))S.p=0;
-  draw();
+  draw();showT();
 }
 const hot=window.claude&&window.claude.hot;
 if(hot){hot.snapshot(()=>S);hot.ready?hot.ready(start):start(hot.data||{})}else start({});
